@@ -33,23 +33,13 @@ namespace BudgetTracker
                     return;
                 }
 
-                while (payDate <= lastDayOfMonth)
+                if (cmbPayFrequency.SelectedItem is IncomeFrequency payFrequency)
                 {
-                    numberOfPayCycles++;
-                    if (cmbPayFrequency.SelectedItem is IncomeFrequency payFrequency)
+                    while (payDate <= lastDayOfMonth)
                     {
-                        if (payFrequency == IncomeFrequency.Weekly)
-                        {
-                            payDate = payDate.AddDays(7);
-                        }
-                        else if (payFrequency == IncomeFrequency.Fortnightly)
-                        {
-                            payDate = payDate.AddDays(14);
-                        }
-                        else if (payFrequency == IncomeFrequency.Monthly)
-                        {
-                            payDate = payDate.AddMonths(1);
-                        }
+                        numberOfPayCycles++;
+                        payDate = GetNextPayDate(payDate, payFrequency);
+
                     }
                 }
                 income *= numberOfPayCycles;
@@ -181,9 +171,52 @@ namespace BudgetTracker
             }
             return bill.Amount * numberOfOccurrences;
         }
-        private decimal CalculateSinkingFundContribution(SinkingFund sinkingFund)
+        private decimal CalculateSinkingFundContribution(SinkingFund sinkingFund, IncomeFrequency payFrequency, DateTime nextPayDate)
         {
-            return 0m;
+            decimal remainingAmount = sinkingFund.Bill.Amount - sinkingFund.CurrentSavedAmount;
+            if (remainingAmount <= 0)
+            {
+                return 0m; // No contribution needed if the bill is already fully funded
+            }
+            DateTime currentDay = nextPayDate.Date;
+            TimeSpan timeUntilDue = sinkingFund.Bill.DueDate - currentDay;
+            if (timeUntilDue <= TimeSpan.Zero)
+            {
+                return remainingAmount; // If the due date has passed, contribute the remaining amount
+            }
+
+            int numberOfPayCycles = 0;
+            while (currentDay <= sinkingFund.Bill.DueDate)
+            {
+                numberOfPayCycles++;
+                currentDay = GetNextPayDate(currentDay, payFrequency);
+            }
+            return remainingAmount / numberOfPayCycles;
+        }
+        private DateTime GetNextPayDate(DateTime currentPayDate, IncomeFrequency payFrequency)
+        {
+            int originalPayDay = currentPayDate.Day;
+            DateTime nextPayDate = currentPayDate;
+            if (payFrequency == IncomeFrequency.Weekly)
+            {
+                nextPayDate = nextPayDate.AddDays(7);
+            }
+            else if (payFrequency == IncomeFrequency.Fortnightly)
+            {
+                nextPayDate = nextPayDate.AddDays(14);
+            }
+            else if (payFrequency == IncomeFrequency.Monthly)
+            {
+                nextPayDate = nextPayDate.AddMonths(1);
+                int daysInMonth = DateTime.DaysInMonth(nextPayDate.Year, nextPayDate.Month);
+                int adjustedDay = Math.Min(originalPayDay, daysInMonth);
+                nextPayDate = new DateTime(nextPayDate.Year, nextPayDate.Month, adjustedDay);
+            }
+            else
+            {
+                throw new InvalidOperationException("Unsupported pay frequency.");
+            }
+            return nextPayDate;
         }
         public BudgetTracker()
         {
