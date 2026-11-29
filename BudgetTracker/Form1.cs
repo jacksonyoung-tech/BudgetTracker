@@ -147,6 +147,10 @@ namespace BudgetTracker
             }
             return bill.Amount * numberOfOccurrences;
         }
+        private decimal CalculateSinkingFundContribution(SinkingFund sinkingFund)
+        {
+
+        }
         public BudgetTracker()
         {
             InitializeComponent();
