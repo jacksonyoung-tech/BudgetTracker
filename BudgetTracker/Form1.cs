@@ -183,7 +183,7 @@ namespace BudgetTracker
         }
         private decimal CalculateSinkingFundContribution(SinkingFund sinkingFund)
         {
-
+            return 0m;
         }
         public BudgetTracker()
         {
